@@ -1,0 +1,576 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ステップゴルフ面接ラウンド</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: white page, one blue. A question is a "hole"; a round is nine holes; the special slot is the one solid-blue block. */
+:root{
+  --bg:#ffffff; --surface:#ffffff; --tint:#f3f7ff; --ink:#0f1b33; --muted:#566783; --line:#d5e0f4;
+  --blue:#2563eb; --blue-ink:#ffffff; --blue-soft:#e8f0fe; --blue-deep:#1e4fc4;
+  --okbg:#e8f0fe; --miss:#d03a3a; --missbg:#fdecec;
+  --font:'Noto Sans JP',system-ui,-apple-system,'Hiragino Sans',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1324; --surface:#111c33; --tint:#0f1a30; --ink:#e8eefc; --muted:#9fb0d0; --line:#25365a;
+    --blue:#6ea0ff; --blue-ink:#08122a; --blue-soft:#172a50; --blue-deep:#9dbcff;
+    --okbg:#172a50; --miss:#ff8c8c; --missbg:#3a1f26;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1324; --surface:#111c33; --tint:#0f1a30; --ink:#e8eefc; --muted:#9fb0d0; --line:#25365a;
+  --blue:#6ea0ff; --blue-ink:#08122a; --blue-soft:#172a50; --blue-deep:#9dbcff;
+  --okbg:#172a50; --miss:#ff8c8c; --missbg:#3a1f26;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font-family:var(--font); font-size:16px; line-height:1.75; margin:0; min-height:100vh;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:20px 56px;
+  font-variant-numeric:tabular-nums;
+}
+.wrap{max-width:560px; margin:0 auto; display:flex; flex-direction:column; gap:18px}
+header{display:flex; align-items:center; gap:10px}
+header svg{flex:none}
+header h1{font-size:18px; line-height:1.3; margin:0; font-weight:700; text-wrap:balance}
+header .sub{font-size:12px; color:var(--muted); display:block; font-weight:400; letter-spacing:.04em}
+.lead{margin:0; color:var(--muted); font-size:14px}
+h2{font-size:15px; margin:8px 0 0; color:var(--blue-deep)}
+:focus-visible{outline:3px solid var(--blue); outline-offset:2px}
+
+/* 特別枠（ホーム） */
+.special{background:var(--blue); color:var(--blue-ink); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:12px}
+.special .eyebrow{align-self:flex-start; margin:0; font-size:12px; font-weight:700; letter-spacing:.08em; background:var(--blue-ink); color:var(--blue); padding:2px 12px; border-radius:999px}
+.special h2{margin:0; color:inherit; font-size:19px; line-height:1.5}
+.special p{margin:0; font-size:14px; line-height:1.7}
+.special .go{background:var(--blue-ink); color:var(--blue); border:0; border-radius:10px; font:inherit; font-weight:700; font-size:16px; padding:13px; cursor:pointer}
+.chips{display:flex; flex-direction:column; gap:8px}
+.chip{background:transparent; color:inherit; border:1.5px solid currentColor; border-radius:10px; font:inherit; font-size:15px; padding:10px 14px; cursor:pointer; text-align:left; display:flex; justify-content:space-between; gap:8px}
+.chip span{opacity:.85; font-size:13px; white-space:nowrap}
+.special :focus-visible{outline-color:var(--blue-ink)}
+
+.modes{display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none}
+.mode{width:100%; text-align:left; display:flex; align-items:center; gap:14px; padding:14px 16px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; color:var(--ink); font:inherit; cursor:pointer}
+.mode:hover:not([disabled]){border-color:var(--blue)}
+.mode .n{flex:none; width:34px; height:34px; border-radius:50%; background:var(--blue-soft); color:var(--blue-deep); display:grid; place-items:center; font-weight:700; font-size:15px}
+.mode b{display:block; font-size:16px; line-height:1.4}
+.mode small{display:block; color:var(--muted); font-size:13px; line-height:1.5}
+.mode[disabled]{opacity:.5; cursor:default}
+.note{font-size:12px; color:var(--muted); margin:0}
+
+/* ホール表示 */
+.holes{display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none}
+.holes li{width:30px; height:30px; border-radius:50%; border:1.5px solid var(--line); color:var(--muted); display:grid; place-items:center; font-size:13px; font-weight:700; background:var(--surface)}
+.holes li.now{border-color:var(--blue); color:var(--blue-deep); box-shadow:0 0 0 3px var(--blue-soft)}
+.holes li.ok{background:var(--blue); border-color:var(--blue); color:var(--blue-ink)}
+.holes li.miss{background:var(--miss); border-color:var(--miss); color:#fff}
+
+.panel{background:var(--surface); border:1.5px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:14px}
+.tag{align-self:flex-start; font-size:12px; font-weight:700; letter-spacing:.04em; color:var(--blue-deep); background:var(--blue-soft); padding:2px 10px; border-radius:999px}
+.tag.sp{background:var(--blue); color:var(--blue-ink)}
+.q{font-size:18px; line-height:1.7; margin:0; font-weight:500; text-wrap:pretty}
+.blank{display:inline-block; min-width:4.5em; border-bottom:3px solid var(--blue); text-align:center; font-weight:700; color:var(--blue-deep)}
+.opts{display:flex; flex-direction:column; gap:8px}
+.opt{width:100%; text-align:left; font:inherit; font-size:16px; padding:12px 14px; border-radius:10px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; line-height:1.5}
+.opt:hover:not([disabled]){border-color:var(--blue); background:var(--tint)}
+.opt.right{border-color:var(--blue); background:var(--okbg); font-weight:700}
+.opt.wrong{border-color:var(--miss); background:var(--missbg)}
+.opt[disabled]{cursor:default}
+.tf{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.tf .opt{text-align:center; font-size:28px; font-weight:700; padding:12px 0}
+.fb{margin:0; padding:12px 14px; border-radius:10px; font-size:15px; line-height:1.7}
+.fb.ok{background:var(--okbg); border-left:4px solid var(--blue)}
+.fb.miss{background:var(--missbg); border-left:4px solid var(--miss)}
+.fb b{display:block; margin-bottom:2px}
+.btn{font:inherit; font-weight:700; font-size:16px; padding:13px 18px; border-radius:10px; border:1.5px solid var(--blue); background:var(--blue); color:var(--blue-ink); cursor:pointer; text-align:center}
+.btn.ghost{background:transparent; color:var(--blue-deep)}
+.row{display:flex; gap:10px; flex-wrap:wrap}
+.row .btn{flex:1 1 140px}
+.keys{margin:0; padding-left:1.2em}
+.keys li{margin:2px 0}
+.ans{margin:0; padding:12px 14px; border-radius:10px; background:var(--tint); border:1px solid var(--line); font-size:15px; line-height:1.9}
+.hint{font-size:13px; color:var(--muted); margin:0}
+.score{display:flex; align-items:baseline; gap:8px}
+.score .big{font-size:56px; line-height:1; font-weight:700; color:var(--blue)}
+.score .of{font-size:22px; color:var(--muted)}
+.rank{font-size:20px; font-weight:700; margin:0}
+.rev{display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none}
+.rev li{border:1.5px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.7; background:var(--surface)}
+.rev li b{color:var(--blue-deep)}
+.rev .sptag{display:inline-block; font-size:11px; font-weight:700; background:var(--blue); color:var(--blue-ink); padding:0 8px; border-radius:999px; margin-right:6px}
+details{border:1.5px solid var(--line); border-radius:10px; background:var(--surface)}
+details summary{cursor:pointer; padding:12px 14px; font-weight:500; list-style:none; display:flex; gap:10px; align-items:flex-start}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+"; color:var(--blue); font-weight:700; flex:none; width:1em}
+details[open] summary::before{content:"−"}
+details .inner{padding:0 14px 14px; display:flex; flex-direction:column; gap:10px}
+.sechead{display:flex; align-items:center; gap:8px; margin-top:8px}
+.sechead h2{margin:0}
+.tbl{overflow-x:auto; border:1.5px solid var(--line); border-radius:10px; background:var(--surface)}
+table{border-collapse:collapse; width:100%; font-size:14px}
+th,td{padding:9px 12px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top}
+tr:last-child th, tr:last-child td{border-bottom:0}
+th{font-weight:500; color:var(--muted); white-space:nowrap}
+td{font-weight:500}
+.bar{display:flex; justify-content:space-between; align-items:center; gap:10px}
+.link{background:none; border:0; color:var(--blue-deep); font:inherit; font-size:14px; cursor:pointer; padding:6px 0; text-decoration:underline}
+@media (prefers-reduced-motion: no-preference){ .holes li{transition:background .2s, box-shadow .2s} }
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+/* ---------- データ ---------- */
+const SRC = {a:'他企業の選考状況', f:'フィードバックまとめ', m:'挫折した経験', g:'逆質問'};
+
+const CARDS = [
+ /* ===== 特別枠：他企業の選考状況 添削 ===== */
+ {id:'a1',sp:1,src:'a',cat:'他企業の選考状況',q:'他社の選考状況を教えてください。',
+  keys:['内定を1社、ほか数社が選考中','共通の軸：若手から挑戦できる／日常に新しい楽しみ','高校でゴルフを続けられなかった悔しさ→第一志望'],
+  a:'はい。内定を1社いただいています。そのほか数社が選考中です。業界は広く見てきましたが、共通している軸は「若手のうちから挑戦できること」と「人の日常に新しい楽しみを届けられること」です。その中でも、高校でゴルフを続けられなかった悔しさがあるので、その壁を下げている御社への気持ちが一番強く、第一志望です。'},
+ {id:'a2',sp:1,src:'a',cat:'他企業の選考状況',q:'内定先ではなく、なぜ当社が第一志望なのですか？',
+  keys:['内定先にも魅力は感じている','若手のうちから任されて挑戦したい','成長フェーズで意欲のある社員に役割を任せる','経験と直接つながるのは御社だけ'],
+  a:'内定先にも、人の日常に新しい楽しみを届けられるという点で魅力を感じています。ただ、私が若手のうちから任されて挑戦したいという気持ちが強く、その環境は、成長フェーズにあり、意欲のある社員に役割を任せる御社のほうが大きいと感じました。また、高校でゴルフを続けられなかった私の経験と直接つながるのは、御社だけです。環境の壁で諦める人を減らす仕事に、自分の経験を重ねて取り組めるのは御社だと考え、第一志望にしています。'},
+
+ /* ===== 特別枠：フィードバックまとめ ===== */
+ {id:'f1',sp:1,src:'f',cat:'目指す社会人像',q:'どのような社会人になりたいですか？',
+  keys:['自分が挫折や壁を経験したからこそ','挑戦しやすいきっかけや環境を形にして届ける'],
+  a:'自分が挫折や壁を経験したからこそ、少しでも挑戦しやすいきっかけや環境を形にして届けられる社会人です。'},
+ {id:'f2',sp:1,src:'f',cat:'総合職の志望理由',q:'総合職の中で、BtoBとBtoCのどちらに関わりたいですか？なぜですか？',
+  keys:['高校でゴルフを続けられなかった経験','環境や条件の壁で挑戦を諦めなくて済む仕組み','toBに関わりたい','1社に仕組みを届けると、多くの人の継続的な挑戦を支えられる'],
+  a:'高校時代に道具代や通学との両立でゴルフを続けられなかった経験から、環境や条件の壁で挑戦を諦めなくて済む仕組みに関わりたいと思うようになりました。その関わり方を幅広い形で担えるのが総合職の魅力だと感じています。toBに関わりたいです。toBの業務で仕組みを構築すれば、顧客が挑戦を諦めなくて済む仕組みを作れます。1社に仕組みを届けると、その中の多くの人や継続的な挑戦を支えられるからです。'},
+ {id:'f3',sp:1,src:'f',cat:'働きたい人',q:'どのような人と働きたいですか？',
+  keys:['意見を言い合って','一緒に形にしていける人'],
+  a:'意見を言い合って、一緒に形にしていける人と働きたいです。一次面接の面接官は良い方で、こういう人と仕事をしたいと思いました。'},
+ {id:'f4',sp:1,src:'f',cat:'志望理由・企業理解',q:'ステップゴルフを志望する理由は？',
+  keys:['高校でゴルフを続けられなかった経験','「あの頃楽しかった」→御社で再挑戦したい','成長フェーズ・若手の裁量・意見が言える環境'],
+  a:'高校時代に続けられなかった経験があるからこそ、「あの頃楽しかった」という実体験をもとに、御社で再挑戦したいと考えています。また、成長フェーズにある御社だからこそ、課題や若手の裁量権・意見が言える環境の中で、自分も成長しながら形にしていけると感じています。'},
+ {id:'f5',sp:1,src:'f',cat:'化粧品業界への志望度',q:'化粧品業界に興味があったように見えますが、なぜステップゴルフなのですか？',
+  keys:['大学での学びや経験は、興味や試行錯誤の過程（きっかけ・背景）','見えてきた「本当に力を発揮したい環境・仕事」と照らし合わせた','「化粧品業界に行くつもりはない」「今は御社」を飾らず言う'],
+  a:'大学での学びやこれまでの経験は、あくまで自分の興味や試行錯誤の過程、つまりきっかけ・背景です。そこから見えてきた「自分が本当に力を発揮したい環境・仕事」と照らし合わせた結果、今はステップゴルフを強く志望しています。化粧品業界に行くつもりはなく、今は御社で働きたいです。'},
+ {id:'f6',sp:1,src:'f',cat:'「幸せ」の定義',q:'あなたにとっての「幸せ」とは？',
+  keys:['安心して過ごせる環境の上で','好きなことができること','高校のゴルフの経験と結びつける'],
+  a:'私の幸せは「安心して過ごせる環境の上で、好きなことができること」です。高校時代に道具代や通学との両立でゴルフを続けられなかった経験があるからこそ、環境や条件で諦めなくて済む形やきっかけに関わりたいと思っています。そのために必要な場や土台を多様な形で整え、相手の状況や価値に合う形で届けていけるようになりたいです。'},
+ {id:'f7',sp:1,src:'f',cat:'入社後の展望',q:'将来どうなりたいですか？どう動きたいですか？',
+  keys:['環境や条件の壁で諦めなくて済む土台やきっかけを整える','その人に合う形で届ける','まずは目の前の業務や課題に向き合う'],
+  a:'環境や条件の壁で諦めなくて済む土台やきっかけを整え、その人に合う形で届けられる存在になりたいです。そのために、まずは目の前の業務や課題にしっかり向き合いながら、関わる人たちが動きやすくなる形を増やしていきたいです。'},
+ {id:'f8',sp:1,src:'f',cat:'入社後の展望',q:'入社して、どう進めていきたいですか？（壁にぶつかったとき）',
+  keys:['新しいことには必ず問題点や壁が出る','止まらずに向き合い、周囲を巻き込んで形にする','まずは泥臭く状況を把握する'],
+  a:'新しいことを進めるときには、必ず問題点や壁が出てくると思います。そこで止まらずに問題点に向き合い、周囲を巻き込みながら形にしていきたいです。これまでの経験でも、現状のやり方や課題に気づいて整理・工夫しながら進めてきたので、入社後もまずは泥臭く状況を把握し、周りと一緒に前に進める動きを積み重ねていきたいです。'},
+ {id:'f9',sp:1,src:'f',cat:'気をつける癖',q:'最終面接で気をつけることを言えますか？',
+  keys:['抽象的すぎる表現を避ける','当たり障りのないことを言わない','「ステップゴルフである理由」を薄くしない','企業や世論に合わせすぎない','「幸福」は自分の言葉で言語化','素直に、緊張しすぎない'],
+  a:'高い抽象語や大げさな表現は使わず、自分が納得している言葉で話す。取り繕いすぎず、今の率直な思いを伝える。完璧に答えようとせず、質問に対して自分の考えを丁寧に返す。'},
+
+ /* ===== 特別枠：挫折した経験 添削 ===== */
+ {id:'m1',sp:1,src:'m',cat:'挫折経験（本文①）',q:'挫折経験を教えてください。（結論と事実）',
+  keys:['高校のテニス部・最後のレギュラー争いに敗れた','朝・昼休み・放課後＋部活後に隣町のコートへ','悔しさと虚しさで折れそうに','最初は一人で抱え込む→顧問・仲間に意見を聞く'],
+  a:'私の挫折経験は、高校のテニス部で、1軍入りをかけた最後のレギュラー争いに敗れたことです。1軍入りが見えていたため、朝・昼休み・放課後の部活に加え、部活後も隣町のコートに通って練習しましたが、最後の試合で負け、悔しさと虚しさから心が折れそうになりました。最初は一人で抱え込みましたが、このまま終わりたくないと思い、「何が足りなかったのか」を整理し、顧問の先生や仲間にも意見を聞いて練習のやり方を見直しました。'},
+ {id:'m2',sp:1,src:'m',cat:'挫折経験（本文②）',q:'その経験から学んだことと、今どう生かしていますか？',
+  keys:['気持ちのまま量を積まない','原因を分けて整理し、周囲の力も借りる','今はアルバイトで原因を整理→最善策→動く','入社後も落ち込んだまま止まらない'],
+  a:'結果が出ないときほど、気持ちのまま量を積むのではなく、原因を分けて整理し、周囲の力も借りて動くことが大切だと学びました。この学びは今も生きており、アルバイトで、うまくいかないときはまず原因を整理し、最善策を導き出してから動くようにしています。入社後も思い通りにいかない場面はあると思いますが、落ち込んだまま止まらず、今できることを整理し、周囲に相談しながら着実に前に進めていきたいです。'},
+ {id:'m3',sp:1,src:'m',cat:'挫折経験の深掘り',q:'なぜ隣町のコートまで通って練習したのですか？',
+  keys:['1軍入りまであと少しだった','その差を埋めたかった','中途半端に終わらせたくなかった'],
+  a:'1軍入りまであと少しのところまで来ていたので、その差を埋めたかったからです。学校のコートや時間だけでは足りないと感じ、最後のレギュラー争いを中途半端に終わらせたくありませんでした。'},
+ {id:'m4',sp:1,src:'m',cat:'挫折経験の深掘り',q:'詰め込んで、きつい日はどう乗り越えましたか？',
+  keys:['全部完璧にやろうとしない','まず目の前の1メニュー','疲れた日は次の日に回す','細くても続けて切らさない'],
+  a:'体力的にも時間的にもきつい日はありました。そういう日は「全部完璧にやろう」とは考えず、まず目の前の1メニューだけこなすようにしました。疲れている日は無理をせず次の日に回して、細くても続けて切らさないことを意識していました。'},
+ {id:'m5',sp:1,src:'m',cat:'挫折経験の深掘り',q:'負けた直後はどんな気持ちでしたか？',
+  keys:['「あれだけ練習したのに届かなかったのか」','悔しさと虚しさのほうが大きかった'],
+  a:'「あれだけ練習したのに届かなかったのか」と、気持ちが一気に落ち込みました。しばらくは悔しさと虚しさのほうが大きかったです。'},
+ {id:'m6',sp:1,src:'m',cat:'挫折経験の深掘り',q:'折れそうになったとき、誰かに相談しましたか？',
+  keys:['最初は一人で抱え込んだ','気持ちばかり重くなった','落ち着いてから顧問・仲間に話した','客観的な意見で整理しやすくなった'],
+  a:'最初は悔しさや情けなさから、一人で抱え込んでいました。ただ、一人で抱えていると気持ちばかり重くなるので、少し落ち着いてから顧問の先生や仲間に今の状況や気持ちを話しました。客観的な意見をもらえたことで、気持ちを整理しやすくなりました。'},
+ {id:'m7',sp:1,src:'m',cat:'挫折経験の深掘り',q:'負けた原因を、自分ではどう分析しましたか？',
+  keys:['練習量で差を埋めようとしていた','原因を整理できていなかった','練習の中身を見直せていなかった'],
+  a:'一番大きかったのは、練習量で差を埋めようとして、原因を整理できていなかったことだと思います。「何が足りないのか」を分けて考えないまま量を積んでいたので、練習の中身を見直せていませんでした。'},
+ {id:'m8',sp:1,src:'m',cat:'挫折経験の深掘り',q:'結果が出なかった経験から、次の行動で何を変えましたか？',
+  keys:['気合だけで進むのをやめた','「なぜ」「何が足りない」を分けて考える','顧問や仲間の意見も取り入れる','気持ちの浮き沈みに振り回されにくくなった'],
+  a:'気合だけで進むのをやめて、「なぜうまくいかなかったのか」「今の自分に何が足りないのか」を分けて考えるようにしました。そのうえで、顧問の先生や仲間の意見も取り入れて練習のやり方を見直しました。原因を一つずつ切り分けてから動くようにしたことで、気持ちの浮き沈みに振り回されにくくなったと感じています。'},
+ {id:'m9',sp:1,src:'m',cat:'挫折経験の深掘り',q:'その学びを、実際に生かした場面はありますか？',
+  keys:['アルバイト','うまくいかないとき、まず原因を整理','最善策を導き出してから動く'],
+  a:'はい、アルバイトで、うまくいかないときはまず原因を整理し、最善策を導き出してから動くようにしています。'},
+ {id:'m10',sp:1,src:'m',cat:'挫折経験の深掘り',q:'結局、レギュラーには届かなかったんですよね。成果はありましたか？',
+  keys:['1軍入りは達成できなかったと認める','折れたまま止まらず、原因を整理して動き方を変える考え方','アルバイトでも使えている'],
+  a:'はい、1軍入りという目標は達成できませんでした。ただ、結果が出なかったときに、折れたまま止まらず、原因を整理して動き方を変えるという考え方を身につけられたことが、この経験で得た一番の成果だと思っています。アルバイトでも、その考え方を使えています。'},
+ {id:'m11',sp:1,src:'m',cat:'挫折経験の深掘り',q:'今振り返って、あの時こうしておけばよかったと思うことは？',
+  keys:['早い段階で顧問や仲間に相談すればよかった','客観的な意見を早めにもらう'],
+  a:'早い段階で、顧問の先生や仲間に相談すればよかったと思います。一人で量をこなすだけでなく、客観的な意見を早めにもらっていれば、練習の中身をもっと早く見直せたと思います。'},
+ {id:'m12',sp:1,src:'m',cat:'挫折経験の深掘り',q:'もう一度同じ状況になったら、どう動きますか？',
+  keys:['量を増やす前に「何が足りないか」を整理','周囲に意見を聞く','練習の優先順位をつけてから動く'],
+  a:'まず、量を増やす前に「何が足りないのか」を整理します。そのうえで、周囲に意見を聞いて、練習の優先順位をつけてから動きます。'},
+ {id:'m13',sp:1,src:'m',cat:'挫折経験の深掘り',q:'あなたの弱みは何だと思いますか？',
+  keys:['一人で抱え込みやすい','この経験でも最初は誰にも話せなかった','今は行き詰まったら早めに相談'],
+  a:'一人で抱え込みやすいところです。この経験でも、最初は誰にも話せずに気持ちが重くなりました。今は意識して、行き詰まったら早めに周囲に相談するようにしています。'},
+ {id:'m14',sp:1,src:'m',cat:'挫折経験の深掘り',q:'入社後、思い通りにいかない仕事があったらどうしますか？',
+  keys:['落ち込むこと自体はある','そこで止まらず、今できることを整理して手を動かす','必要なら早めに上司・先輩に相談','最後までやり抜く'],
+  a:'落ち込むこと自体はあると思います。ただ、そこで止まらず、まず今の自分にできることを整理して手を動かします。必要であれば上司や先輩に早めに相談して、最後までやり抜きたいです。'},
+ {id:'m15',sp:1,src:'m',cat:'挫折経験の深掘り',q:'この経験は、仕事のどんな場面で活きると思いますか？',
+  keys:['思うように成果が出ないとき','やり方を変えなければいけないとき','量だけで解決せず、原因を整理して周囲の力も借りる'],
+  a:'思うように成果が出ないときや、やり方を変えなければいけないときです。量をこなすだけで解決しようとせず、原因を整理して、周囲の力も借りながら進める点で活きると思います。'},
+
+ /* ===== ふつうの問題 ===== */
+ {id:'c1',cat:'志望動機',q:'なぜステップゴルフなのですか？（短く）',
+  keys:['高校でゴルフを続けられなかった悔しさ','定額・手ぶら・通いやすさ','環境の壁で諦める人を減らしたい'],
+  a:'高校時代に費用や通学の負担でゴルフを続けられず、悔しい思いをしました。御社は定額通い放題や手ぶらで通える仕組みで、始めやすさと続けやすさを大切にしています。環境や条件で「やりたい」を諦めなくて済む土台づくりに、自分の経験を重ねて取り組みたいです。'},
+ {id:'c6',cat:'就活の軸',q:'就職活動の軸を教えてください。',
+  keys:['軸は2つ','若手のうちから大きな裁量で挑戦できる環境','仕組みやサービスで日常に新しい楽しみ・活力'],
+  a:'軸は2つあります。1つ目は、若手のうちから大きな裁量を持って挑戦できる環境です。2つ目は、サービスや仕組みを通して、人々の日常に新しい楽しみや活力を届けられることです。'},
+ {id:'c8',cat:'ガクチカ',q:'学生時代に力を入れたことを教えてください。（化粧品プロジェクト）',
+  keys:['活動休止寸前のプロジェクト','離脱で3名に減少','企画提案書で目標を分解・役割を再構築','SNS・ポスターで発信し7名加入、計10名'],
+  a:'活動休止寸前だった化粧品プロジェクトの立て直しです。メンバーが離脱して3名になり、従来の目標では活動が止まる状況でした。企画提案書をもとに目標を細かく分解し、一人ひとりの知識やアイデアを活かせる役割分担にしました。活動をSNSやポスターで発信すると新たに7名が加入し、合計10名で次年度へ引き継げました。'},
+ {id:'c9',cat:'自己PR',q:'あなたの強みは？（ホタテのアルバイト）',
+  keys:['課題を構造化し、誰もが動きやすい仕組みにする','画像付きのスマホマニュアル','同期にFB→ベテランに確認','6時間→約4時間'],
+  a:'現状の課題を整理して、誰もが動きやすい仕組みにする力です。「見て覚える」現場で、教わったコツを画像付きのマニュアルにまとめ、同期のフィードバックとベテランの確認を経て全員に共有しました。新人が一人前になる期間が半分になり、チームの作業時間は6時間から約4時間に短縮できました。'},
+ {id:'c10',cat:'長所・短所',q:'長所と短所を教えてください。',
+  keys:['長所：整理して動きやすい形にする実行力','短所：一人で抱え込む','改善：早めに共有・役割分担'],
+  a:'長所は、複雑な状況でも課題を整理し、誰もが動きやすい形にして前に進められる実行力です。短所は、課題解決に集中するあまり一人で抱え込んでしまう点です。最近は問題が大きくなる前に状況を共有し、仲間と役割を分担することを意識しています。'},
+ {id:'c13',cat:'深掘り',q:'留年した理由を教えてください。',
+  keys:['自分の油断で単位を落とした（計画不足）','事実を受け止めて切り替えた','残りの期間でやり切った'],
+  a:'自分の油断で単位を取りこぼし、1年間留年しました。言い訳のできない計画不足でした。ただ、落ち込むのではなく、起きた事実を受け止め、残りの学生生活でやり切ることに全力を注ぎました。単位の計画的な取得に加え、プロジェクト活動にも本気で取り組みました。'},
+ {id:'c14',cat:'キャリア',q:'入社後に挑戦したいことは？',
+  keys:['店舗が増える中で、現場と本社の情報をつなぐ','業務の標準化・属人化の解消','まずは先輩の業務を吸収する'],
+  a:'店舗が増えていく中で、現場と本社の情報をスムーズにつなぐ仕組みづくりや、業務の標準化に挑戦したいです。まずは先輩方のやり方や背景を丁寧に理解し、どこに手間やわかりにくさがあるかを把握するところから始めます。'},
+ {id:'c15',cat:'企業理解',q:'「店長兼コーチ」の1名運営をどう思いますか？',
+  keys:['挑戦的だが、一人ひとりと深く向き合える','上から目線でなく寄り添う気づかい','現場の1名が迷わず動ける状態を支える視点'],
+  a:'一見ハードルが高い仕組みですが、だからこそお客様一人ひとりと深く向き合える環境になっていると捉えています。上手い人が威張るのではなく、初心者に寄り添う気づかいを徹底しているから、満足度92.8%や女性比率40%につながっていると思います。本社の仕事でも、現場の1名が迷わず気持ちよく動ける状態をどう支えるか、という視点を忘れないようにしたいです。'},
+ {id:'c16',cat:'面接のコツ',q:'最終面接で意識することは？（面接官のフィードバックより）',
+  keys:['冒頭で「貢献できます」と言わない','台本どおりの優等生回答にしない','自分がどうしたいか・なぜ好きか、から話す','「折れない人間です」と言い切らない'],
+  a:'自分の感情起点で、飾らない言葉で話す。結論を先に、短く。落ち込むことはあっても立ち止まったままにせず立て直せる、と素直に伝える。'},
+ {id:'c17a',sp:1,src:'g',cat:'逆質問（本部の仕事）',q:'本部の仕事を知るための逆質問を4つ言えますか？',
+  keys:['1期生への期待','FCオーナーとの関わり方','現場の声の拾い方','今、社内で一番の課題'],
+  a:'①総合職1期生として入社する私たちに、会社として一番期待していることは何ですか。②エリアFCパートナー様が増えていく中で、本部の総合職はFCオーナー様とどのように関わることになりますか。③本部配属でも店舗の現場を知る機会はありますか。店長兼コーチの方の声を、本部ではどのように拾っていますか。④2,000店舗に向けて、今社内で一番課題になっていることは何ですか。新入社員が関われる部分はありますか。'},
+ {id:'c17b',sp:1,src:'g',cat:'逆質問（カルチャー）',q:'人柄・カルチャーを知るための逆質問を4つ言えますか？',
+  keys:['入社前後のギャップ','意見が分かれたときの決め方（自分の考えを一言添える）','若手が任された具体例（7人の侍）','初心者がゴルフに触れる機会'],
+  a:'①入社前のイメージと、入社後で一番ギャップを感じたことは何ですか。②私は「意見を言い合って一緒に形にしていける人」と働きたいと思っています。社内では、意見が分かれたとき、どのように決めていますか。③「7人の侍」のように手を挙げた人が任される場面は、入社1〜2年目の方にも実際にありますか。具体的な例があれば教えてください。④高校でゴルフを続けられなかった私が、また始めたいと思ったとき、社内で初心者がゴルフに触れる機会はありますか。'}
+];
+
+/* 穴埋め：o[0] が正解 */
+const CLOZE = [
+ /* 特別枠：他企業の選考状況 */
+ {id:'qa1',sp:1,src:'a',t:'「内定を［　］いただいています。」',o:['1社','2社','3社','複数社'],e:'内定は1社。そのほか数社が選考中。'},
+ {id:'qa2',sp:1,src:'a',t:'共通している軸は「若手のうちから［　］こと」と「人の日常に新しい楽しみを届けられること」。',o:['挑戦できる','成長できる','昇進できる','稼げる'],e:'軸の1つ目は、若手のうちから挑戦できること。'},
+ {id:'qa3',sp:1,src:'a',t:'「その壁を下げている御社への気持ちが一番強く、［　］です。」',o:['第一志望','志望度が高い','入社したい','迷っています'],e:'第一志望と言い切る。理由は、ゴルフを続けられなかった悔しさ。'},
+ {id:'qa4',sp:1,src:'a',t:'若手のうちから任されて挑戦できる環境は、［　］にあり、意欲のある社員に役割を任せる御社のほうが大きい。',o:['成長フェーズ','安定期','上場後','海外展開中'],e:'内定先を下げず、御社の魅力（成長フェーズ・任せる文化）を理由にする。'},
+ /* 特別枠：フィードバックまとめ */
+ {id:'qf1',sp:1,src:'f',t:'目指す社会人像：挫折や壁を経験したからこそ、少しでも［　］きっかけや環境を形にして届けられる社会人。',o:['挑戦しやすい','成長できる','働きやすい','学びやすい'],e:'挑戦しやすいきっかけや環境を形にして届ける。'},
+ {id:'qf2',sp:1,src:'f',t:'一緒に働きたいのは、意見を［　］、一緒に形にしていける人。',o:['言い合って','聞き合って','出し合って','まとめて'],e:'意見を言い合って、一緒に形にしていける人。'},
+ {id:'qf3',sp:1,src:'f',t:'志望理由：「あの頃［　］」という実体験をもとに、御社で再挑戦したい。',o:['楽しかった','懐かしかった','悔しかった','充実していた'],e:'「あの頃楽しかった」を思い出したから、再挑戦したい。'},
+ {id:'qf4',sp:1,src:'f',t:'大学での学びや経験は、あくまで興味や試行錯誤の過程（［　］）。',o:['きっかけ・背景','結論','目標','強み'],e:'過去は「きっかけ・背景」、今の選択はステップゴルフ。'},
+ {id:'qf5',sp:1,src:'f',t:'環境や条件の壁で諦めなくて済む［　］やきっかけを整え、その人に合う形で届けたい。',o:['土台','制度','店舗','ルール'],e:'「土台」は志望動機や幸せの定義にも出てくるキーワード。'},
+ {id:'qf6',sp:1,src:'f',t:'私の幸せは「安心して過ごせる環境の上で、［　］こと」。',o:['好きなことができる','成長し続けられる','お金に困らない','認められる'],e:'自分の言葉で言える「幸せ」の定義。'},
+ {id:'qf7',sp:1,src:'f',t:'toBに関わりたい理由：1社に仕組みを届けると、その中の多くの人や［　］を支えられる。',o:['継続的な挑戦','短期的な売上','人事評価','店舗の家賃'],e:'挑戦を諦めなくて済む仕組みを、まとめて届けられる。'},
+ /* 特別枠：挫折した経験 */
+ {id:'qm1',sp:1,src:'m',t:'テニス部では、1軍入りをかけた最後の［　］に敗れた。',o:['レギュラー争い','県大会','団体戦','新人戦'],e:'1軍入りをかけた最後のレギュラー争い。'},
+ {id:'qm2',sp:1,src:'m',t:'負けたあと、悔しさと［　］から心が折れそうになった。',o:['虚しさ','焦り','怒り','不安'],e:'悔しさと虚しさ。'},
+ {id:'qm3',sp:1,src:'m',t:'最初は［　］で抱え込んだが、このまま終わりたくないと思った。',o:['一人','仲間と','先生に','家族に'],e:'最初は一人で抱え込んでいた。'},
+ {id:'qm4',sp:1,src:'m',t:'顧問の先生や［　］にも意見を聞いて、練習のやり方を見直した。',o:['仲間','家族','後輩','OB'],e:'顧問の先生や仲間に意見を聞いた。'},
+ {id:'qm5',sp:1,src:'m',t:'結果が出ないときほど、気持ちのまま［　］を積まず、原因を分けて整理して動く。',o:['量','時間','経験','自信'],e:'量で押すのではなく、原因を整理してから動く。'},
+ {id:'qm6',sp:1,src:'m',t:'きつい日は「全部完璧に」とは考えず、まず目の前の［　］だけこなした。',o:['1メニュー','1時間','1セット','1試合'],e:'細くても続けて切らさないことを意識した。'},
+ {id:'qm7',sp:1,src:'m',t:'あの時、早い段階で顧問の先生や仲間に［　］すればよかった。',o:['相談','確認','報告','質問'],e:'一人で量をこなすより、早めに客観的な意見をもらう。'},
+ {id:'qm8',sp:1,src:'m',t:'入社後も、落ち込んだまま止まらず、今できることを［　］、周囲に相談しながら前に進める。',o:['整理し','我慢し','後回しにし','見直し'],e:'整理して手を動かし、必要なら早めに相談する。'},
+ /* 特別枠：逆質問 */
+ {id:'qg1',sp:1,src:'g',t:'逆質問は、質問の前に［　］を一言添えてから聞くと「考えてきた」と伝わる。',o:['自分の考え','お礼','おわび','結論'],e:'例：「私は意見を言い合える人と働きたいと思っています。社内では…」。'},
+ {id:'qg2',sp:1,src:'g',t:'総合職1期生として入社する私たちに、会社として一番［　］していることは何ですか。',o:['期待','準備','評価','改善'],e:'本部の仕事を知るための質問①。1期生への期待を聞く。'},
+ {id:'qg3',sp:1,src:'g',t:'エリア［　］パートナー様が増えていく中で、本部の総合職はFCオーナー様とどのように関わりますか。',o:['FC','営業','開発','運営'],e:'本部の仕事を知るための質問②。toB志望とつながる。'},
+ {id:'qg4',sp:1,src:'g',t:'「［　］」のように手を挙げた人が任される場面は、入社1〜2年目の方にもありますか。',o:['7人の侍','5人の剣士','三銃士','十人十色'],e:'カルチャーを知るための質問③。若手から挑戦できる軸とつながる。'},
+ /* ふつうの問題：企業理解 */
+ {id:'q1',t:'親会社は［　］ホールディングス株式会社で、傘下にステップゴルフ株式会社とESGアカデミー株式会社がある。',o:['ESG','STEP','WELL','GREEN'],e:'親会社はESGホールディングス株式会社。'},
+ {id:'q2',t:'1号店は2012年にオープンした、東京都［　］市の拝島店。',o:['昭島','立川','八王子','府中'],e:'2012年、東京都昭島市・拝島店が1号店。'},
+ {id:'q3',t:'最新資料（2026年4月発行）の店舗数は［　］店舗。',o:['159','136','180','200'],e:'159店舗・827打席・累計会員10.7万人。136店舗は2025年9月時点の古い数字。'},
+ {id:'q4',t:'創業14年、コロナ禍も含めて［　］ゼロを継続している。',o:['退店・閉店','赤字','事故','離職'],e:'創業以来、退店・閉店ゼロ。'},
+ {id:'q5',t:'定額通い放題の月額は［　］円から。',o:['4,980','3,980','5,980','9,980'],e:'ステップゴルフは月4,980円〜。主力業態の「プラス」は5,980円〜。'},
+ {id:'q6',t:'女性会員比率は約［　］％で、全国平均（約20％）の約2倍。',o:['40','30','50','60'],e:'女性比率は約40％。'},
+ {id:'q7',t:'1店舗は［　］の「店長兼コーチ」で運営している。',o:['1名','2名','3名','5名'],e:'1店舗1名体制。出店・運営コストを大きく抑えている。'},
+ {id:'q8',t:'2035年の目標は、全国［　］店舗・10,000打席。',o:['2,000','1,000','500','5,000'],e:'2035年に2,000店舗（10,000打席）。'},
+ {id:'q9',t:'2030年までに新規ゴルファー［　］万人の創出を掲げている。',o:['100','10','50','500'],e:'新規ゴルファー100万人の創出。'},
+ {id:'q10',t:'ESGホールディングスは［　］年の上場を予定している。',o:['2029','2027','2031','2035'],e:'2029年の上場予定（Times03より）。'},
+ {id:'q11',t:'業務提携先には、TSUTAYA、アルフレッサ ヘルスケア、［　］などがある。',o:['ティップネス','セブン-イレブン','ユニクロ','ヤマダ電機'],e:'ドラッグストア・書店・フィットネスと組み、日常の動線に出店。'},
+ {id:'q12',t:'チームビルディング顧問は、元WBC日本代表ヘッドコーチの［　］氏。',o:['白井一幸','栗山英樹','原辰徳','落合博満'],e:'白井一幸氏による研修・組織開発。'},
+ {id:'q13',t:'意欲ある若手の精鋭スタッフチームは「［　］」と呼ばれる。',o:['7人の侍','5人の剣士','三銃士','十人十色'],e:'直訴などで選ばれた精鋭チーム「7人の侍」。'},
+ {id:'q14',t:'ミッションは「［　］」社会の実現。',o:['Well-being','エコ','ダイバーシティ','グローバル'],e:'心身の健康と幸福（Well-being）。ゴルフを通じた健康寿命の延伸。'},
+ {id:'q15',t:'総合職は、入社時から［　］配属で、店舗では働かない。',o:['本部','店舗','地方拠点','FC先'],e:'実店舗ではなく、最初から本部配属。'},
+ {id:'q17',t:'ホタテのアルバイトでは、マニュアル作りで作業時間を6時間から約［　］時間に短縮した。',o:['4','2','3','5'],e:'2時間短縮。新人が一人前になる期間は半分に。'},
+ {id:'q18',t:'化粧品プロジェクトは3名まで減ったが、発信によって新たに［　］名が加入し、合計10名になった。',o:['7','5','10','3'],e:'3名＋7名＝10名で次年度へ引き継いだ。'},
+ {id:'q21',t:'短所は、課題解決に集中するあまり［　］こと。',o:['一人で抱え込む','時間にルーズになる','人前で緊張する','優先順位をつけられない'],e:'改善策は、早めの共有と役割分担。'},
+ {id:'q23',t:'留年の原因は、自分の［　］から単位を取りこぼしたこと。',o:['油断','体調不良','経済的な事情','研究の遅れ'],e:'事情のせいにせず、言い訳のできない計画不足と認める。'},
+ {id:'q24',t:'留年後は、起きた事実を受け止めて切り替え、残りの学生生活で［　］に全力を注いだ。',o:['やり切るべきこと','就職活動だけ','アルバイトだけ','休むこと'],e:'単位の計画的な取得に加え、プロジェクト活動にも本気で取り組んだ。'}
+];
+
+/* ○×：a は正誤 */
+const TF = [
+ /* 特別枠 */
+ {id:'ta1',sp:1,src:'a',s:'他社の選考状況は、前回の面接で話した内容と食い違ってもよい。',a:false,e:'深掘りされる場。前回話した内容と一致させる。'},
+ {id:'ta2',sp:1,src:'a',s:'内定先は「裁量がない」と下げて説明するのがよい。',a:false,e:'内定先にも魅力を感じていると伝え、御社の魅力（成長フェーズ・任せる文化）を理由にする。'},
+ {id:'tf1',sp:1,src:'f',s:'化粧品は「きっかけ・背景」として話し、今はステップゴルフが第一志望だと伝える。',a:true,e:'過去の経験は背景として認め、今の選択を迷わず伝える。'},
+ {id:'tf2',sp:1,src:'f',s:'志望理由は「あの頃楽しかった」という実体験から、御社で再挑戦したい思いにつなげる。',a:true,e:'実体験を踏まえて話すと説得力が出る。'},
+ {id:'tf3',sp:1,src:'f',s:'「幸せ」は、難しい言葉で定義したほうが評価される。',a:false,e:'等身大の一言で。「安心して過ごせる環境の上で、好きなことができること」。'},
+ {id:'tf4',sp:1,src:'f',s:'面接の最初に「会社に貢献できます」と言い切るのは避ける。',a:true,e:'面接官が好まない言い方。自分の気持ちから話し始める。'},
+ {id:'tm1',sp:1,src:'m',s:'「私は折れない人間です」と言い切るのが一番説得力がある。',a:false,e:'「落ち込むことはあっても、立ち止まったままにせず立て直せる」と伝えるほうが現実的。'},
+ {id:'tm2',sp:1,src:'m',s:'結果が出ないときは、気持ちのまま練習量を増やすことが大切だと学んだ。',a:false,e:'量ではなく、原因を分けて整理し、周囲の力も借りて動くことが学び。'},
+ {id:'tm3',sp:1,src:'m',s:'1軍入りを達成できなかった事実は、面接でも認めたうえで学びを話す。',a:true,e:'「目標は達成できませんでした。ただ…」の順で話す。'},
+ {id:'tm4',sp:1,src:'m',s:'負けた直後は一人で抱え込んでいたが、その後、顧問や仲間に相談した。',a:true,e:'最初は一人で抱え込み、落ち着いてから相談した。'},
+ /* ふつうの問題 */
+ {id:'t1',s:'最新資料では、全国の店舗数は136店舗である。',a:false,e:'最新は159店舗（2026年4月）。136店舗は2025年9月時点。'},
+ {id:'t2',s:'「店長兼コーチ」は、レッスンプロ経験者の採用にこだわっている。',a:false,e:'経験者にこだわらず、コミュニケーション力とホスピタリティを重視。'},
+ {id:'t6',s:'ステップゴルフの会費は、他社より30〜40％安い。',a:true,e:'月4,980円〜の低価格が強み。'},
+ {id:'t7',s:'総合職は、入社後まず店舗で店長として働く。',a:false,e:'最初から本部配属で、実店舗では働かない。'},
+ {id:'t8',s:'志望動機は「成長したい」だけで十分に伝わる。',a:false,e:'「成長したい」だけでは弱い。その企業ならではの魅力まで話す。'},
+ {id:'t9',s:'ゴルフを続けられなかった理由は、「費用や通学の負担」である。',a:true,e:'環境や条件で諦めた原体験。ここがぶれないように。'},
+ {id:'t10',s:'ステップゴルフは、ゴルフを「世代を超えたコミュニケーションツール」と位置づけている。',a:true,e:'単なる競技ではなく、Well-beingのための手段として捉えている。'},
+ {id:'t12',s:'入会者の約77％は初心者である。',a:true,e:'既存ゴルファーの奪い合いではなく、未経験者・初心者を開拓している。'},
+ {id:'t13',s:'留年の理由を聞かれたら、事情のせいにして説明する。',a:false,e:'自分の油断・計画不足だと認めたうえで、切り替えて何をしたかまで話す。'},
+ {id:'t14',sp:1,src:'g',s:'逆質問は、自分の考えを一言添えてから聞くと「考えてきた」と伝わる。',a:true,e:'例：「私は意見を言い合える人と働きたいと思っています。社内では…」と前置きしてから聞く。'},
+ {id:'t15',sp:1,src:'g',s:'逆質問では、資料やHPに載っている数字を確認するのがよい。',a:false,e:'調べればわかることは避け、本部の仕事・カルチャー・若手の任され方など、会って聞く価値のあることを聞く。'}
+];
+
+const ALL = [
+ ...CARDS.map(x=>({...x,type:'card'})),
+ ...CLOZE.map(x=>({...x,type:'cloze'})),
+ ...TF.map(x=>({...x,type:'tf'}))
+];
+const BYID = Object.fromEntries(ALL.map(x=>[x.id,x]));
+
+/* ---------- 保存（使えない環境でも動く） ---------- */
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+let weak = new Set(store.get('weak',[]).filter(id=>BYID[id]));
+function setWeak(id,isWeak){ isWeak?weak.add(id):weak.delete(id); store.set('weak',[...weak]); }
+
+/* ---------- 共通 ---------- */
+const app = document.getElementById('app');
+const shuffle = a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const ROUND = 9;
+const SP_SLOTS = 2;
+let run = null;
+
+const flagSvg = '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="23" r="3.2" fill="var(--blue-soft)" stroke="var(--blue)" stroke-width="1.5"/><path d="M14 22V4" stroke="var(--blue)" stroke-width="2" stroke-linecap="round"/><path d="M14 4l9 3.6-9 3.6z" fill="var(--blue)"/></svg>';
+const head = sub => `<header>${flagSvg}<h1>ステップゴルフ面接ラウンド<span class="sub">${sub}</span></h1></header>`;
+const spCount = src => ALL.filter(x=>x.sp && (!src || x.src===src)).length;
+
+/* ---------- ホーム ---------- */
+function home(){
+  run = null;
+  const w = weak.size;
+  app.innerHTML = `
+    ${head('9ホールで1ラウンド。声に出して、覚える。')}
+    <section class="special" aria-label="特別枠">
+      <p class="eyebrow">特別枠</p>
+      <h2>最終面接で、そのまま言えるようにする</h2>
+      <p>「他企業の選考状況」「フィードバックまとめ」「挫折した経験」の添削済みの回答と、「逆質問」を、カード・穴埋め・○×で集中練習します。</p>
+      <button class="go" data-go="sp-all">4つまとめて練習（${spCount()}問から9問）</button>
+      <div class="chips">
+        <button class="chip" data-go="sp-a">他企業の選考状況<span>${spCount('a')}問</span></button>
+        <button class="chip" data-go="sp-f">フィードバックまとめ<span>${spCount('f')}問</span></button>
+        <button class="chip" data-go="sp-m">挫折した経験<span>${spCount('m')}問</span></button>
+        <button class="chip" data-go="sp-g">逆質問<span>${spCount('g')}問</span></button>
+      </div>
+    </section>
+    <h2>いろいろな問題で練習</h2>
+    <ul class="modes">
+      <li><button class="mode" data-go="card"><span class="n">1</span><span><b>答え方カード</b><small>質問を見て声に出してから、答えを確認</small></span></button></li>
+      <li><button class="mode" data-go="cloze"><span class="n">2</span><span><b>穴埋め4択</b><small>企業の数字と、自分の回答のキーワード</small></span></button></li>
+      <li><button class="mode" data-go="tf"><span class="n">3</span><span><b>○×クイズ</b><small>企業理解と面接の注意点をチェック</small></span></button></li>
+      <li><button class="mode" data-go="weak" ${w?'':'disabled'}><span class="n">${w}</span><span><b>苦手だけ復習</b><small>${w?'間違えた問題を最大9問':'間違えた問題がここに集まります'}</small></span></button></li>
+      <li><button class="mode" data-go="list"><span class="n">一</span><span><b>答え一覧</b><small>全カードの答えと、数字の早見表</small></span></button></li>
+    </ul>
+    <p class="note">この3つのモードでは、毎回ラウンドに特別枠の問題が${SP_SLOTS}問ずつ入ります。間違えた問題は、このブラウザに記録されます。企業データは資料（2026年4月発行分）をもとにしています。</p>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+}
+function pick(type){
+  const pool = ALL.filter(x=>x.type===type);
+  const sp = shuffle(pool.filter(x=>x.sp)).slice(0,SP_SLOTS);
+  const rest = shuffle(pool.filter(x=>!x.sp)).slice(0,ROUND-sp.length);
+  return shuffle([...sp,...rest]);
+}
+function go(mode){
+  if(mode==='list') return list();
+  let items, title;
+  if(mode==='card'){ items = pick('card'); title='答え方カード'; }
+  else if(mode==='cloze'){ items = pick('cloze'); title='穴埋め4択'; }
+  else if(mode==='tf'){ items = pick('tf'); title='○×クイズ'; }
+  else if(mode==='weak'){ items = shuffle([...weak].map(id=>BYID[id])).slice(0,ROUND); title='苦手だけ復習'; }
+  else if(mode.startsWith('sp-')){
+    const k = mode.slice(3);
+    items = shuffle(ALL.filter(x=>x.sp && (k==='all' || x.src===k))).slice(0,ROUND);
+    title = '特別枠｜' + (k==='all'?'4つまとめて':SRC[k]);
+  }
+  run = {mode,title,items,i:0,ok:0,log:[]};
+  hole();
+}
+
+/* ---------- ホール（1問） ---------- */
+function strip(){
+  return '<ol class="holes" aria-label="進み具合">' + run.items.map((_,i)=>{
+    const s = run.log[i];
+    const c = i===run.i && s===undefined ? 'now' : (s===1?'ok':(s===0?'miss':''));
+    return `<li class="${c}">${i+1}</li>`;
+  }).join('') + '</ol>';
+}
+function topBar(){
+  return `<div class="bar"><button class="link" id="quit">やめてホームへ</button><span class="note">${run.title}</span></div>`;
+}
+function tag(it,label){
+  return it.sp ? `<span class="tag sp">特別枠｜${SRC[it.src]}</span>` : `<span class="tag">${label}</span>`;
+}
+function hole(){
+  if(run.i >= run.items.length) return result();
+  const it = run.items[run.i];
+  if(it.type==='card') return holeCard(it);
+  if(it.type==='cloze') return holeCloze(it);
+  return holeTf(it);
+}
+function bindQuit(){ document.getElementById('quit').addEventListener('click',home); }
+function record(it,ok){ run.log[run.i] = ok?1:0; if(ok) run.ok++; setWeak(it.id,!ok); }
+function nextBtn(){
+  const last = run.i === run.items.length-1;
+  return `<button class="btn" id="next">${last?'スコアカードを見る':'次のホールへ'}</button>`;
+}
+function bindNext(){ document.getElementById('next').addEventListener('click',()=>{ run.i++; hole(); window.scrollTo(0,0); }); }
+function strip_update(){
+  const old = app.querySelector('.holes'); if(!old) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = strip(); old.replaceWith(tmp.firstElementChild);
+}
+
+function holeCard(it){
+  app.innerHTML = `${topBar()}${strip()}
+    <section class="panel">
+      ${tag(it,it.cat)}
+      ${it.sp?`<p class="hint">${it.cat}</p>`:''}
+      <p class="q">${it.q}</p>
+      <p class="hint">まず声に出して答えてから、答えを見ます。</p>
+      <div id="reveal"><button class="btn" id="show" style="width:100%">答えを見る</button></div>
+    </section>`;
+  bindQuit();
+  document.getElementById('show').addEventListener('click',()=>{
+    const r = document.getElementById('reveal');
+    r.innerHTML = `
+      <ul class="keys">${it.keys.map(k=>`<li>${k}</li>`).join('')}</ul>
+      <p class="ans">${it.a}</p>
+      <p class="hint">キーワードは言えましたか？</p>
+      <div class="row">
+        <button class="btn" id="yes">言えた</button>
+        <button class="btn ghost" id="no">まだ言えない</button>
+      </div>`;
+    r.style.cssText = 'display:flex;flex-direction:column;gap:12px';
+    document.getElementById('yes').addEventListener('click',()=>{ record(it,true); run.i++; hole(); window.scrollTo(0,0); });
+    document.getElementById('no').addEventListener('click',()=>{ record(it,false); run.i++; hole(); window.scrollTo(0,0); });
+  });
+}
+
+function holeCloze(it){
+  const opts = shuffle(it.o.map((t,i)=>({t,c:i===0})));
+  const sentence = it.t.replace('［　］','<span class="blank" id="bl">　　　</span>');
+  app.innerHTML = `${topBar()}${strip()}
+    <section class="panel">
+      ${tag(it,'穴埋め')}
+      <p class="q">${sentence}</p>
+      <div class="opts" id="opts">${opts.map(o=>`<button class="opt" data-c="${o.c?1:0}">${o.t}</button>`).join('')}</div>
+      <div id="fb"></div>
+    </section>`;
+  bindQuit();
+  app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    const ok = b.dataset.c==='1';
+    app.querySelectorAll('.opt').forEach(x=>{ x.disabled=true; if(x.dataset.c==='1') x.classList.add('right'); });
+    if(!ok) b.classList.add('wrong');
+    document.getElementById('bl').textContent = it.o[0];
+    record(it,ok);
+    document.getElementById('fb').innerHTML = `<p class="fb ${ok?'ok':'miss'}"><b>${ok?'正解':'残念'}</b>${it.e}</p><div style="margin-top:12px">${nextBtn()}</div>`;
+    bindNext(); strip_update();
+  }));
+}
+
+function holeTf(it){
+  app.innerHTML = `${topBar()}${strip()}
+    <section class="panel">
+      ${tag(it,'○か×か')}
+      <p class="q">${it.s}</p>
+      <div class="tf" id="opts">
+        <button class="opt" data-v="1" aria-label="○">○</button>
+        <button class="opt" data-v="0" aria-label="×">×</button>
+      </div>
+      <div id="fb"></div>
+    </section>`;
+  bindQuit();
+  app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+    const pick = b.dataset.v==='1';
+    const ok = pick===it.a;
+    app.querySelectorAll('.opt').forEach(x=>{ x.disabled=true; if((x.dataset.v==='1')===it.a) x.classList.add('right'); });
+    if(!ok) b.classList.add('wrong');
+    record(it,ok);
+    document.getElementById('fb').innerHTML = `<p class="fb ${ok?'ok':'miss'}"><b>${ok?'正解':'残念'}：答えは${it.a?'○':'×'}</b>${it.e}</p><div style="margin-top:12px">${nextBtn()}</div>`;
+    bindNext(); strip_update();
+  }));
+}
+
+/* ---------- スコアカード ---------- */
+function reviewText(it){
+  const sp = it.sp ? `<span class="sptag">特別枠</span>` : '';
+  if(it.type==='card') return `${sp}<b>${it.q}</b><br>${it.a}`;
+  if(it.type==='cloze') return `${sp}<b>${it.t.replace('［　］','［'+it.o[0]+'］')}</b><br>${it.e}`;
+  return `${sp}<b>${it.s}</b><br>答えは${it.a?'○':'×'}。${it.e}`;
+}
+function result(){
+  const n = run.items.length, ok = run.ok, rate = ok/n;
+  const rank = rate===1?'ホールインワン':rate>=.78?'バーディ':rate>=.55?'パー':'ボギー';
+  const msg = rate===1?'全問クリアです。本番でも同じように言えます。':rate>=.78?'ほぼ完璧です。間違えた問題だけ、もう一度。':rate>=.55?'半分以上は覚えています。苦手を復習しましょう。':'ここからです。苦手だけを繰り返すと早く覚えられます。';
+  const misses = run.items.filter((_,i)=>run.log[i]===0);
+  app.innerHTML = `${head('スコアカード')}
+    ${strip()}
+    <section class="panel">
+      <div class="score"><span class="big">${ok}</span><span class="of">/ ${n}</span></div>
+      <p class="rank">${rank}</p>
+      <p class="hint" style="font-size:14px">${msg}</p>
+    </section>
+    ${misses.length?`<h2>もう一度確認する問題</h2><ul class="rev">${misses.map(m=>`<li>${reviewText(m)}</li>`).join('')}</ul>`:''}
+    <div class="row">
+      <button class="btn" id="again">もう1ラウンド</button>
+      <button class="btn ghost" id="homeb">ホームへ</button>
+    </div>`;
+  document.getElementById('again').addEventListener('click',()=>go(run.mode==='weak'&&!weak.size?'card':run.mode));
+  document.getElementById('homeb').addEventListener('click',home);
+  window.scrollTo(0,0);
+}
+
+/* ---------- 答え一覧 ---------- */
+function cardDetails(c){
+  return `<details><summary>${c.q}</summary><div class="inner">
+    <ul class="keys">${c.keys.map(k=>`<li>${k}</li>`).join('')}</ul>
+    <p class="ans">${c.a}</p></div></details>`;
+}
+function list(){
+  const sec = (title,items,sp)=>`<div class="sechead">${sp?'<span class="tag sp">特別枠</span>':''}<h2>${title}</h2></div>${items.map(cardDetails).join('')}`;
+  app.innerHTML = `${head('答え一覧')}
+    <div class="bar"><button class="link" id="back">ホームへ</button></div>
+    <h2>数字の早見表（2026年4月発行分）</h2>
+    <div class="tbl"><table>
+      <tr><th>店舗数</th><td>159店舗</td></tr>
+      <tr><th>打席数</th><td>827打席</td></tr>
+      <tr><th>累計会員数</th><td>10.7万人</td></tr>
+      <tr><th>開業</th><td>2012年（昭島市・拝島店）</td></tr>
+      <tr><th>会費</th><td>月4,980円〜（プラス5,980円〜）</td></tr>
+      <tr><th>女性会員比率</th><td>約40％</td></tr>
+      <tr><th>満足度</th><td>92.8％</td></tr>
+      <tr><th>年間イベント</th><td>900企画超</td></tr>
+      <tr><th>2030年の目標</th><td>新規ゴルファー100万人</td></tr>
+      <tr><th>2035年の目標</th><td>2,000店舗・10,000打席</td></tr>
+      <tr><th>上場予定</th><td>2029年（ESGホールディングス）</td></tr>
+    </table></div>
+    ${['a','f','m','g'].map(k=>sec(SRC[k],CARDS.filter(c=>c.src===k),true)).join('')}
+    ${sec('その他の質問',CARDS.filter(c=>!c.sp),false)}
+    <div class="row"><button class="btn ghost" id="back2">ホームへ</button></div>`;
+  document.getElementById('back').addEventListener('click',home);
+  document.getElementById('back2').addEventListener('click',home);
+  window.scrollTo(0,0);
+}
+
+home();
+</script>
